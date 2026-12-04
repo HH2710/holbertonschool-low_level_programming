@@ -18,6 +18,11 @@ static node_t *node_create(session_t *s)
 	return n;
 }
 
+/*
+ * Regle de propriete : store_add prend TOUJOURS la session.
+ * Si l'insertion reussit, le store la garde.
+ * Si elle echoue, le store la detruit (sinon personne ne la libere).
+ */
 int store_add(store_t *st, session_t *s)
 {
 	node_t *n, *cur;
@@ -69,6 +74,10 @@ session_t *store_get(store_t *st, const char *id)
 	return NULL;
 }
 
+/*
+ * out == NULL : supprimer ET detruire la session.
+ * out != NULL : supprimer et RENDRE la session a l'appelant (il la detruira).
+ */
 int store_delete(store_t *st, const char *id, session_t **out)
 {
 	node_t *cur, *prev;
@@ -118,14 +127,19 @@ void store_destroy(store_t *st)
 		return;
 
 	cur = st->head;
+	/* Task 5 : vider head tout de suite : le store est vide et reutilisable */
+	st->head = NULL;
+
 	while (cur) {
+		/* sauver next AVANT de liberer cur */
 		next = cur->next;
 
+		/* session_destroy(NULL) ne fait rien : noeud vide = sans danger */
 		session_destroy(cur->sess);
-
+		cur->sess = NULL;
+		cur->next = NULL;
 		free(cur);
 
 		cur = next;
 	}
-	st->head = NULL;
 }
