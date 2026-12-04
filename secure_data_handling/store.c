@@ -73,6 +73,10 @@ int store_delete(store_t *st, const char *id, session_t **out)
 {
 	node_t *cur, *prev;
 
+	/* Task 4 : ne jamais laisser une vieille valeur dans *out */
+	if (out)
+		*out = NULL;
+
 	if (!st || !id)
 		return 0;
 
@@ -81,15 +85,21 @@ int store_delete(store_t *st, const char *id, session_t **out)
 
 	while (cur) {
 		if (cur->sess && cur->sess->id && strcmp(cur->sess->id, id) == 0) {
+			/* 1. decrocher le noeud de la liste */
 			if (prev)
 				prev->next = cur->next;
 			else
 				st->head = cur->next;
 
+			/* 2. Task 4 : donner OU detruire, jamais les deux */
 			if (out)
 				*out = cur->sess;
+			else
+				session_destroy(cur->sess);
 
-			session_destroy(cur->sess);
+			/* 3. liberer le noeud */
+			cur->sess = NULL;
+			cur->next = NULL;
 			free(cur);
 			return 1;
 		}
